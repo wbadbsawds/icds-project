@@ -15,6 +15,7 @@ from tkinter import ttk
 from chat_utils import *
 import json
 
+
 # GUI class for the chat
 class GUI:
     # constructor method
@@ -104,6 +105,7 @@ class GUI:
   
     # The main layout of the chat
     def layout(self,name):
+        # Get screen width and height
         
         self.name = name
         # to show chat window
@@ -157,11 +159,9 @@ class GUI:
           
         # place the given widget
         # into the gui window
-        self.entryMsg.place(relwidth = 0.74,
-                            relheight = 0.06,
-                            rely = 0.008,
-                            relx = 0.011)
-          
+        #v1 self.entryMsg.place(relwidth = 0.74, relheight = 0.06, rely = 0.008, relx = 0.011)
+        
+        self.entryMsg.place(relwidth=0.55, relheight=0.06, rely=0.008, relx=0.011)
         self.entryMsg.focus()
           
         # create a Send Button
@@ -176,7 +176,36 @@ class GUI:
                              rely = 0.008,
                              relheight = 0.06, 
                              relwidth = 0.22)
-          
+        
+        
+        
+        self.buttonEmoji1 = Button(self.labelBottom,
+                                text = "😀",
+                                font = "Helvetica 10 bold", 
+                                width = 4,
+                                bg = "#ABB2B9",
+                                command = lambda : self.sendEmoji("😀"))
+        self.buttonEmoji1.place(relx=0.62, rely=0.008, relheight=0.06, relwidth=0.07)
+        
+        self.buttonEmoji2 = Button(self.labelBottom, 
+                                   text="🔥", 
+                                   font="Helvetica 10 bold",
+                                   bg="#ABB2B9", 
+                                   width = 4,
+                                   anchor=CENTER, 
+                                   padx=0, 
+                                   pady=0,
+                                   command=lambda: self.sendEmoji("🔥"))
+        self.buttonEmoji2.place(relx=0.67, rely=0.008, relheight=0.06, relwidth=0.07)
+
+        self.buttonEmoji3 = Button(self.labelBottom, 
+                                   text="👍", 
+                                   font="Helvetica 10 bold",
+                                   bg="#ABB2B9", 
+                                   width = 4,
+                                   command=lambda: self.sendEmoji("👍"))
+        self.buttonEmoji3.place(relx=0.735, rely=0.008, relheight=0.06, relwidth=0.07)
+        
         self.textCons.config(cursor = "arrow")
           
         # create a scroll bar
@@ -197,7 +226,14 @@ class GUI:
         self.my_msg = msg
         # print(msg)
         self.entryMsg.delete(0, END)
-
+        
+    def sendEmoji(self, text):
+        self.textCons.config(state = DISABLED)
+        self.my_msg = text
+        # print(msg)
+        self.entryMsg.delete(0, END)
+        
+        
     def proc(self):
         # print(self.msg)
         while True:
@@ -214,6 +250,7 @@ class GUI:
                 self.textCons.insert(END, self.system_msg +"\n\n")   
                 self.textCons.config(state = DISABLED)
                 self.textCons.see(END)
+                
 
     def run(self):
         self.login()
