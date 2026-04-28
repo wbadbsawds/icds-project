@@ -6,6 +6,8 @@ import time
 # CHAT_IP = socket.gethostbyname(socket.gethostname())
 CHAT_IP = socket.gethostbyname(socket.gethostname())
 
+BOT_NAME = "3po"
+
 CHAT_PORT = 1112
 SERVER = (CHAT_IP, CHAT_PORT)
 
@@ -50,6 +52,7 @@ def mysend(s, msg):
             print('server disconnected')
             break
         total_sent += sent
+    
 
 def myrecv(s):
     #receive size first
@@ -58,18 +61,17 @@ def myrecv(s):
         text = s.recv(SIZE_SPEC - len(size)).decode()
         if not text:
             print('disconnected')
-            break
+            return ''
         size += text
     size = int(size)
     #now receive message
     msg = ''
     while len(msg) < size:
         text = s.recv(size-len(msg)).decode()
-        if text == b'':
+        if not text:
             print('disconnected')
-            break
+            return ''
         msg += text
-    #print ('received '+message)
     return (msg)
 
 def text_proc(text, user):

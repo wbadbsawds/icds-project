@@ -8,6 +8,7 @@ import string
 import indexer
 import json
 import pickle as pkl
+import threading
 from chat_utils import *
 import chat_group as grp
 
@@ -200,8 +201,17 @@ class Server:
                sock, address=self.server.accept()
                self.new_client(sock)
 
+def _launch_bot():
+    time.sleep(0.3)
+    try:
+        from bot_runner import run_bot
+        run_bot()
+    except Exception:
+        pass
+
 def main():
-    server=Server()
+    server = Server()
+    threading.Thread(target=_launch_bot, daemon=True).start()
     server.run()
 
 main()

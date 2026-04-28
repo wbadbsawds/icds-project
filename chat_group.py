@@ -51,21 +51,24 @@ class Group:
         return found, group_key
 
     def connect(self, me, peer):
-        peer_in_group = False
-        #if peer is in a group, join it
-        peer_in_group, group_key = self.find_group(peer)
-        if peer_in_group == True:
-            print(peer, "is talking already, connect!")
-            self.chat_grps[group_key].append(me)
+        me_in_group, me_group_key = self.find_group(me)
+        peer_in_group, peer_group_key = self.find_group(peer)
+
+        if me_in_group:
+            # Add peer into my existing group
+            if peer not in self.chat_grps[me_group_key]:
+                self.chat_grps[me_group_key].append(peer)
+            self.members[peer] = S_TALKING
+        elif peer_in_group:
+            # Join peer's existing group
+            if me not in self.chat_grps[peer_group_key]:
+                self.chat_grps[peer_group_key].append(me)
             self.members[me] = S_TALKING
         else:
-            # otherwise, create a new group
-            print(peer, "is idle as well")
+            # Neither is in a group — create a new one
             self.grp_ever += 1
             group_key = self.grp_ever
-            self.chat_grps[group_key] = []
-            self.chat_grps[group_key].append(me)
-            self.chat_grps[group_key].append(peer)
+            self.chat_grps[group_key] = [me, peer]
             self.members[me] = S_TALKING
             self.members[peer] = S_TALKING
         print(self.list_me(me))

@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Created on Fri Apr 30 13:36:58 2021
 
-@author: bing
-"""
 
 # import all the required  modules
 import threading
@@ -159,11 +155,19 @@ class GUI:
           
         # place the given widget
         # into the gui window
-        #v1 self.entryMsg.place(relwidth = 0.74, relheight = 0.06, rely = 0.008, relx = 0.011)
         
-        self.entryMsg.place(relwidth=0.55, relheight=0.06, rely=0.008, relx=0.011)
+        
+        self.entryMsg.place(relwidth=0.50, relheight=0.03, rely=0.03, relx=0.011)
         self.entryMsg.focus()
-          
+
+        self.buttonBot = Button(self.labelBottom,
+                                text="🤖",
+                                font="Helvetica 10 bold",
+                                width=4,
+                                bg="#ABB2B9",
+                                command=lambda: self.chatWithBot())
+        self.buttonBot.place(relx=0.525, rely=0.008, relheight=0.06, relwidth=0.07)
+
         # create a Send Button
         self.buttonMsg = Button(self.labelBottom,
                                 text = "Send",
@@ -232,8 +236,13 @@ class GUI:
         self.my_msg = text
         # print(msg)
         self.entryMsg.delete(0, END)
-        
-        
+
+    def chatWithBot(self):
+        if self.sm.get_state() == S_CHATTING and self.sm.peer == BOT_NAME:
+            self.my_msg = "bye"
+        else:
+            self.my_msg = "c " + BOT_NAME
+
     def proc(self):
         # print(self.msg)
         while True:

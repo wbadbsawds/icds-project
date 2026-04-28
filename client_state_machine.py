@@ -134,14 +134,23 @@ class ClientSM:
 # ==============================================================================
         elif self.state == S_CHATTING:
             if len(my_msg) > 0:     # my stuff going out
-                self.out_msg += "[" + self.me + "](me): " + my_msg + "\n"
-                mysend(self.s, json.dumps(
-                    {"action": "exchange", "from": "[" + self.me + "]", "message": my_msg}))
-                
-                if my_msg == 'bye':
-                    self.disconnect()
-                    self.state = S_LOGGEDIN
-                    self.peer = ''
+                if my_msg.startswith('c ') and len(my_msg) > 2:
+                    # Add a new peer to the group while already chatting
+                    peer = my_msg[2:].strip()
+                    if self.connect_to(peer):
+                        self.out_msg += 'Added ' + peer + ' to the chat!\n'
+                        self.out_msg += '-----------------------------------\n'
+                    else:
+                        self.out_msg += 'Could not add ' + peer + ' to the chat\n'
+                else:
+                    self.out_msg += "[" + self.me + "](me): " + my_msg + "\n"
+                    mysend(self.s, json.dumps(
+                        {"action": "exchange", "from": "[" + self.me + "]", "message": my_msg}))
+
+                    if my_msg == 'bye':
+                        self.disconnect()
+                        self.state = S_LOGGEDIN
+                        self.peer = ''
             if len(peer_msg) > 0:    # peer's stuff, coming in
 
                 # ----------your code here------#
