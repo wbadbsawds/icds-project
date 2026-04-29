@@ -82,6 +82,16 @@ def run_bot(name=BOT_NAME):
             if action == "connect":
                 peer_count = 1
                 state = S_CHATTING
+            elif action == "exchange":
+                # Server forwarded an @chatbot mention from a group we're not in
+                user_msg = msg["message"]
+                clean_msg = re.sub(r"@chatbot", "", user_msg, flags=re.IGNORECASE).strip()
+                mysend(s, json.dumps({"action": "exchange", "from": f"[{name}]", "message": "thinking..."}))
+                try:
+                    reply = bot.chat(clean_msg)
+                except Exception:
+                    continue
+                mysend(s, json.dumps({"action": "exchange", "from": f"[{name}]", "message": reply}))
 
         elif state == S_CHATTING:
             if action == "connect":

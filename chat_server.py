@@ -26,6 +26,7 @@ class Server:
         self.all_sockets.append(self.server)
         #initialize past chat indices
         self.indices={}
+        self._bot_reply_targets = {}
         # sonnet
         # self.sonnet_f = open('AllSonnets.txt.idx', 'rb')
         # self.sonnet = pkl.load(self.sonnet_f)
@@ -118,13 +119,23 @@ class Server:
             elif msg["action"] == "exchange":
                 from_name = self.logged_sock2name[from_sock]
                 the_guys = self.group.list_me(from_name)
-                #said = msg["from"]+msg["message"]
                 said2 = text_proc(msg["message"], from_name)
                 self.indices[from_name].add_msg_and_index(said2)
-                for g in the_guys[1:]:
-                    to_sock = self.logged_name2sock[g]
-                    self.indices[g].add_msg_and_index(said2)
-                    mysend(to_sock, json.dumps({"action":"exchange", "from":msg["from"], "message":msg["message"]}))
+                # Bot replying outside its group — route to stored @chatbot targets
+                if from_name == BOT_NAME and len(the_guys) == 1 and BOT_NAME in self._bot_reply_targets:
+                    for g in self._bot_reply_targets[BOT_NAME]:
+                        if g in self.logged_name2sock:
+                            self.indices[g].add_msg_and_index(said2)
+                            mysend(self.logged_name2sock[g], json.dumps({"action":"exchange", "from":msg["from"], "message":msg["message"]}))
+                else:
+                    for g in the_guys[1:]:
+                        to_sock = self.logged_name2sock[g]
+                        self.indices[g].add_msg_and_index(said2)
+                        mysend(to_sock, json.dumps({"action":"exchange", "from":msg["from"], "message":msg["message"]}))
+                    # Forward @chatbot mention to bot if bot is not in this group
+                    if "@chatbot" in msg["message"].lower() and BOT_NAME in self.logged_name2sock and BOT_NAME not in the_guys:
+                        mysend(self.logged_name2sock[BOT_NAME], json.dumps({"action":"exchange", "from":msg["from"], "message":msg["message"]}))
+                        self._bot_reply_targets[BOT_NAME] = list(the_guys)
 #==============================================================================
 #                 listing available peers
 #==============================================================================

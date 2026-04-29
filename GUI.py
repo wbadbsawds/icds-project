@@ -238,8 +238,13 @@ class GUI:
         self.entryMsg.delete(0, END)
 
     def chatWithBot(self):
-        if self.sm.get_state() == S_CHATTING and self.sm.peer == BOT_NAME:
-            self.my_msg = "bye"
+        if self.sm.get_state() == S_CHATTING:
+            if self.sm.peer == BOT_NAME:
+                self.my_msg = "bye"
+            else:
+                self.entryMsg.delete(0, END)
+                self.entryMsg.insert(0, "@chatbot ")
+                self.entryMsg.focus()
         else:
             self.my_msg = "c " + BOT_NAME
 
