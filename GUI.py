@@ -232,10 +232,8 @@ class GUI:
         self.entryMsg.delete(0, END)
         
     def sendEmoji(self, text):
-        self.textCons.config(state = DISABLED)
-        self.my_msg = text
-        # print(msg)
-        self.entryMsg.delete(0, END)
+        self.entryMsg.insert(END, text)
+        self.entryMsg.focus()
 
     def chatWithBot(self):
         if self.sm.get_state() == S_CHATTING:
