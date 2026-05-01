@@ -18,7 +18,7 @@ def _make_bot(name):
 
 
 class _DirectBot:
-    """Calls the local ollama REST API directly without the ollama Python package."""
+    
     def __init__(self):
         self.messages = []
 

@@ -25,6 +25,7 @@ class GUI:
         self.socket = s
         self.my_msg = ""
         self.system_msg = ""
+        self.photo_refs = []
 
     def login(self):
         # login window
@@ -247,21 +248,67 @@ class GUI:
             self.my_msg = "c " + BOT_NAME
 
     def proc(self):
-        # print(self.msg)
         while True:
-            read, write, error = select.select([self.socket], [], [], 0)
+            read, _, _ = select.select([self.socket], [], [], 0)
             peer_msg = []
-            # print(self.msg)
             if self.socket in read:
                 peer_msg = self.recv()
             if len(self.my_msg) > 0 or len(peer_msg) > 0:
-                # print(self.system_msg)
-                self.system_msg += self.sm.proc(self.my_msg, peer_msg)
+                new_output = self.sm.proc(self.my_msg, peer_msg)
                 self.my_msg = ""
-                self.textCons.config(state = NORMAL)
-                self.textCons.insert(END, self.system_msg +"\n\n")   
-                self.textCons.config(state = DISABLED)
+                # Pull out image URLs before accumulating into system_msg
+                clean_lines = []
+                for line in new_output.split('\n'):
+                    if line.startswith('__IMAGE__:'):
+                        self.textCons.config(state=NORMAL)
+                        self.textCons.insert(END, "🖼️ generating image...\n\n")
+                        self.textCons.config(state=DISABLED)
+                        self.textCons.see(END)
+                        threading.Thread(
+                            target=self._fetch_and_insert_image,
+                            args=(line[10:],),
+                            daemon=True
+                        ).start()
+                    else:
+                        clean_lines.append(line)
+                self.system_msg = '\n'.join(clean_lines)
+                self.textCons.config(state=NORMAL)
+                self.textCons.insert(END, self.system_msg + "\n\n")
+                self.textCons.config(state=DISABLED)
                 self.textCons.see(END)
+                self.system_msg = ""
+
+    def _fetch_and_insert_image(self, url):
+        try:
+            import urllib.request as _urllib
+            from PIL import Image
+            import io
+            ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            req = _urllib.Request(url, headers={"User-Agent": ua})
+            with _urllib.urlopen(req, timeout=120) as resp:
+                data = resp.read()
+            if not data:
+                raise ValueError("Empty response from image server")
+            img = Image.open(io.BytesIO(data))
+            img.thumbnail((300, 300))
+            img = img.copy()
+            def insert(img=img):
+                from PIL import ImageTk as _itk
+                photo = _itk.PhotoImage(img)
+                self.photo_refs.append(photo)
+                self.textCons.config(state=NORMAL)
+                self.textCons.image_create(END, image=photo)
+                self.textCons.insert(END, '\n\n')
+                self.textCons.config(state=DISABLED)
+                self.textCons.see(END)
+            self.Window.after(0, insert)
+        except Exception as e:
+            err = str(e)
+            def insert_fallback():
+                self.textCons.config(state=NORMAL)
+                self.textCons.insert(END, f'[Image error: {err}]\n')
+                self.textCons.config(state=DISABLED)
+            self.Window.after(0, insert_fallback)
                 
 
     def run(self):

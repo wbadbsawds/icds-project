@@ -5,6 +5,7 @@ Created on Sun Apr  5 00:00:32 2015
 """
 from chat_utils import *
 import json
+import urllib.parse
 
 
 class ClientSM:
@@ -105,6 +106,13 @@ class ClientSM:
                     else:
                         self.out_msg += 'Sonnet ' + poem_idx + ' not found\n\n'
 
+                elif my_msg.startswith('@picture '):
+                    description = my_msg[9:].strip()
+                    if description:
+                        encoded = urllib.parse.quote(description)
+                        image_url = f"https://image.pollinations.ai/prompt/{encoded}"
+                        self.out_msg += f"🖼️ {description}\n__IMAGE__:{image_url}\n"
+
                 else:
                     self.out_msg += menu
 
@@ -142,6 +150,14 @@ class ClientSM:
                         self.out_msg += '-----------------------------------\n'
                     else:
                         self.out_msg += 'Could not add ' + peer + ' to the chat\n'
+                elif my_msg.startswith('@picture '):
+                    description = my_msg[9:].strip()
+                    if description:
+                        encoded = urllib.parse.quote(description)
+                        image_url = f"https://image.pollinations.ai/prompt/{encoded}"
+                        self.out_msg += f"[{self.me}](me): 🖼️ {description}\n__IMAGE__:{image_url}\n"
+                        mysend(self.s, json.dumps(
+                            {"action": "exchange", "from": "[" + self.me + "]", "message": f"__IMAGE__:{image_url}"}))
                 else:
                     self.out_msg += "[" + self.me + "](me): " + my_msg + "\n"
                     mysend(self.s, json.dumps(
@@ -157,12 +173,14 @@ class ClientSM:
                 peer_msg = json.loads(peer_msg)
 
                 if peer_msg["action"] == "exchange":
-                    self.out_msg += peer_msg["from"] + ": " + peer_msg["message"] + "\n"
-
-                    if peer_msg["message"] == 'bye':
-                        
-                        self.peer = ''
-                        self.out_msg += peer_msg["from"] + " left the chat\n"
+                    content = peer_msg["message"]
+                    if content.startswith("__IMAGE__:"):
+                        self.out_msg += peer_msg["from"] + ": 🖼️ image\n" + content + "\n"
+                    else:
+                        self.out_msg += peer_msg["from"] + ": " + content + "\n"
+                        if content == 'bye':
+                            self.peer = ''
+                            self.out_msg += peer_msg["from"] + " left the chat\n"
 
                 elif peer_msg["action"] == "disconnect":
                     self.out_msg += peer_msg["msg"] +"\n"
