@@ -7,6 +7,28 @@ from chat_utils import *
 import json
 import urllib.parse
 
+try:
+    from nlp_tools import extract_keywords_yake, summarize_with_sumy
+    _NLP_AVAILABLE = True
+except Exception:
+    _NLP_AVAILABLE = False
+
+
+def _nlp_error():
+    return "NLP tools not available. Run: pip install yake sumy nltk\n"
+
+def _run_keywords(history):
+    if not history:
+        return "No chat history yet.\n"
+    kws = extract_keywords_yake(history)
+    return "Keywords: " + (", ".join(kws) if kws else "none found") + "\n"
+
+def _run_summary(history):
+    if not history:
+        return "No chat history yet.\n"
+    sentences = summarize_with_sumy(history)
+    return "Summary: " + (" ".join(sentences) if sentences else "not enough text") + "\n"
+
 
 class ClientSM:
     def __init__(self, s):
@@ -15,6 +37,7 @@ class ClientSM:
         self.me = ''
         self.out_msg = ''
         self.s = s
+        self.chat_history = []
 
     def set_state(self, state):
         self.state = state
@@ -24,9 +47,6 @@ class ClientSM:
 
     def set_myname(self, name):
         self.me = name
-
-    def get_myname(self):
-        return self.me
 
     def connect_to(self, peer):
         msg = json.dumps({"action": "connect", "target": peer})
@@ -49,6 +69,11 @@ class ClientSM:
         mysend(self.s, msg)
         self.out_msg += 'You are disconnected from ' + self.peer + '\n'
         self.peer = ''
+        self.chat_history = []
+
+    def _add_to_history(self, text):
+        if text and not text.startswith('__IMAGE__:') and not text.startswith('@') and text != 'bye':
+            self.chat_history.append(text)
 
     def proc(self, my_msg, peer_msg):
         self.out_msg = ''
@@ -58,7 +83,6 @@ class ClientSM:
 # This is event handling instate "S_LOGGEDIN"
 # ==============================================================================
         if self.state == S_LOGGEDIN:
-            # todo: can't deal with multiple lines yet
             if len(my_msg) > 0:
 
                 if my_msg == 'q':
@@ -113,6 +137,18 @@ class ClientSM:
                         image_url = f"https://image.pollinations.ai/prompt/{encoded}"
                         self.out_msg += f"🖼️ {description}\n__IMAGE__:{image_url}\n"
 
+                elif my_msg == '@keywords':
+                    if not _NLP_AVAILABLE:
+                        self.out_msg += _nlp_error()
+                    else:
+                        self.out_msg += _run_keywords(self.chat_history)
+
+                elif my_msg == '@summary':
+                    if not _NLP_AVAILABLE:
+                        self.out_msg += _nlp_error()
+                    else:
+                        self.out_msg += _run_summary(self.chat_history)
+
                 else:
                     self.out_msg += menu
 
@@ -124,32 +160,25 @@ class ClientSM:
                     return self.out_msg
 
                 if peer_msg["action"] == "connect":
-                    
-                    # ----------your code here------#
                     self.peer = peer_msg["from"]
                     self.state = S_CHATTING
-
                     self.out_msg += self.peer + " joined the chat\n"
                     self.out_msg += '-----------------------------------\n'
-                    
-                    
-
-                    # ----------end of your code----#
 
 # ==============================================================================
 # Start chatting, 'bye' for quit
 # This is event handling instate "S_CHATTING"
 # ==============================================================================
         elif self.state == S_CHATTING:
-            if len(my_msg) > 0:     # my stuff going out
+            if len(my_msg) > 0:
                 if my_msg.startswith('c ') and len(my_msg) > 2:
-                    # Add a new peer to the group while already chatting
                     peer = my_msg[2:].strip()
                     if self.connect_to(peer):
                         self.out_msg += 'Added ' + peer + ' to the chat!\n'
                         self.out_msg += '-----------------------------------\n'
                     else:
                         self.out_msg += 'Could not add ' + peer + ' to the chat\n'
+
                 elif my_msg.startswith('@picture '):
                     description = my_msg[9:].strip()
                     if description:
@@ -158,7 +187,27 @@ class ClientSM:
                         self.out_msg += f"[{self.me}](me): 🖼️ {description}\n__IMAGE__:{image_url}\n"
                         mysend(self.s, json.dumps(
                             {"action": "exchange", "from": "[" + self.me + "]", "message": f"__IMAGE__:{image_url}"}))
+
+                elif my_msg == '@keywords':
+                    if not _NLP_AVAILABLE:
+                        self.out_msg += _nlp_error()
+                    else:
+                        result = _run_keywords(self.chat_history)
+                        self.out_msg += f"[{self.me}](me): {result}"
+                        mysend(self.s, json.dumps(
+                            {"action": "exchange", "from": "[" + self.me + "]", "message": result}))
+
+                elif my_msg == '@summary':
+                    if not _NLP_AVAILABLE:
+                        self.out_msg += _nlp_error()
+                    else:
+                        result = _run_summary(self.chat_history)
+                        self.out_msg += f"[{self.me}](me): {result}"
+                        mysend(self.s, json.dumps(
+                            {"action": "exchange", "from": "[" + self.me + "]", "message": result}))
+
                 else:
+                    self._add_to_history(my_msg)
                     self.out_msg += "[" + self.me + "](me): " + my_msg + "\n"
                     mysend(self.s, json.dumps(
                         {"action": "exchange", "from": "[" + self.me + "]", "message": my_msg}))
@@ -167,9 +216,8 @@ class ClientSM:
                         self.disconnect()
                         self.state = S_LOGGEDIN
                         self.peer = ''
-            if len(peer_msg) > 0:    # peer's stuff, coming in
 
-                # ----------your code here------#
+            if len(peer_msg) > 0:
                 peer_msg = json.loads(peer_msg)
 
                 if peer_msg["action"] == "exchange":
@@ -177,21 +225,20 @@ class ClientSM:
                     if content.startswith("__IMAGE__:"):
                         self.out_msg += peer_msg["from"] + ": 🖼️ image\n" + content + "\n"
                     else:
+                        self._add_to_history(content)
                         self.out_msg += peer_msg["from"] + ": " + content + "\n"
                         if content == 'bye':
                             self.peer = ''
                             self.out_msg += peer_msg["from"] + " left the chat\n"
 
                 elif peer_msg["action"] == "disconnect":
-                    self.out_msg += peer_msg["msg"] +"\n"
+                    self.out_msg += "Your peer disconnected.\n"
                     self.state = S_LOGGEDIN
                     self.peer = ''
                 elif peer_msg["action"] == "connect":
                     self.peer = peer_msg["from"]
                     self.out_msg += "(" + self.peer + " joined)\n"
-                # ----------end of your code----#
 
-            # Display the menu again
             if self.state == S_LOGGEDIN:
                 self.out_msg += menu
 # ==============================================================================
