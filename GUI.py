@@ -9,6 +9,7 @@ from tkinter import *
 from tkinter import font
 from tkinter import ttk
 from chat_utils import *
+from client_state_machine import _detect_emotion
 import json
 
 
@@ -269,6 +270,24 @@ class GUI:
                             args=(line[10:],),
                             daemon=True
                         ).start()
+                    elif line.startswith('__EMOTION__:'):
+                        text = line[12:]
+                        self.textCons.config(state=NORMAL)
+                        self.textCons.insert(END, "🤔 detecting emotion...\n\n")
+                        self.textCons.config(state=DISABLED)
+                        self.textCons.see(END)
+                        threading.Thread(
+                            target=self._detect_and_insert_emotion,
+                            args=(text,),
+                            daemon=True
+                        ).start()
+                    elif line.startswith('__EMOTION_CHAT__:'):
+                        text = line[17:]
+                        threading.Thread(
+                            target=self._detect_and_send_emotion,
+                            args=(text,),
+                            daemon=True
+                        ).start()
                     else:
                         clean_lines.append(line)
                 self.system_msg = '\n'.join(clean_lines)
@@ -310,6 +329,34 @@ class GUI:
                 self.textCons.config(state=DISABLED)
             self.Window.after(0, insert_fallback)
                 
+
+    def _detect_and_insert_emotion(self, text):
+        try:
+            emotion = _detect_emotion(text)
+            result = f"Emotion: {emotion}\n\n"
+        except Exception as e:
+            result = f"Emotion error: {e}\n\n"
+        def insert():
+            self.textCons.config(state=NORMAL)
+            self.textCons.insert(END, result)
+            self.textCons.config(state=DISABLED)
+            self.textCons.see(END)
+        self.Window.after(0, insert)
+
+    def _detect_and_send_emotion(self, text):
+        try:
+            emotion = _detect_emotion(text)
+            result = f"Emotion of \"{text}\": {emotion}"
+        except Exception as e:
+            result = f"Emotion error: {e}"
+        mysend(self.sm.s, json.dumps(
+            {"action": "exchange", "from": "[" + self.sm.me + "]", "message": result}))
+        def insert():
+            self.textCons.config(state=NORMAL)
+            self.textCons.insert(END, f"[{self.sm.me}](me): {result}\n\n")
+            self.textCons.config(state=DISABLED)
+            self.textCons.see(END)
+        self.Window.after(0, insert)
 
     def run(self):
         self.login()

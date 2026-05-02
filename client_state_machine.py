@@ -6,12 +6,38 @@ Created on Sun Apr  5 00:00:32 2015
 from chat_utils import *
 import json
 import urllib.parse
+import urllib.request
 
 try:
     from nlp_tools import extract_keywords_yake, summarize_with_sumy
     _NLP_AVAILABLE = True
 except Exception:
     _NLP_AVAILABLE = False
+
+
+def _detect_emotion(text):
+    payload = json.dumps({
+        "model": "phi3:mini",
+        "messages": [
+            {"role": "system", "content":
+                "You are an emotion classifier. Classify the emotion of the text as exactly one of: positive, neutral, or negative. Reply with that single word only."},
+            {"role": "user", "content": text}
+        ],
+        "stream": False,
+    }).encode()
+    req = urllib.request.Request(
+        "http://localhost:11434/api/chat",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        data = json.loads(resp.read().decode())
+    reply = data["message"]["content"].strip().lower()
+    for word in ("positive", "neutral", "negative"):
+        if word in reply:
+            return word
+    return reply
 
 
 def _nlp_error():
@@ -149,6 +175,11 @@ class ClientSM:
                     else:
                         self.out_msg += _run_summary(self.chat_history)
 
+                elif my_msg.startswith('@emotion '):
+                    text = my_msg[9:].strip()
+                    if text:
+                        self.out_msg += f"__EMOTION__:{text}\n"
+
                 else:
                     self.out_msg += menu
 
@@ -205,6 +236,14 @@ class ClientSM:
                         self.out_msg += f"[{self.me}](me): {result}"
                         mysend(self.s, json.dumps(
                             {"action": "exchange", "from": "[" + self.me + "]", "message": result}))
+
+                elif my_msg.startswith('@emotion '):
+                    text = my_msg[9:].strip()
+                    if text:
+                        self.out_msg += f"[{self.me}](me): 🤔 detecting emotion...\n"
+                        mysend(self.s, json.dumps(
+                            {"action": "exchange", "from": "[" + self.me + "]", "message": "🤔 detecting emotion..."}))
+                        self.out_msg += f"__EMOTION_CHAT__:{text}\n"
 
                 else:
                     self._add_to_history(my_msg)
