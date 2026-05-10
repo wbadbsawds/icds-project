@@ -275,6 +275,23 @@ user> Hi @chatbot, what's the time?
 - Can be part of group chats
 - Understands @chatbot mentions from group
 - Separate routing for out-of-group bot messages
+- Maintains full conversation context across the session
+- Personality can be changed with `@personality <description>`
+
+### Changing Bot Personality
+
+```
+user> @personality you are a pirate who speaks only in rhymes
+      [3po]: Personality updated: you are a pirate who speaks only in rhymes
+
+user> @chatbot what's the weather like?
+      [3po]: The skies be gray, the winds blow strong today, arr!
+```
+
+**Notes:**
+- Works in both 1-on-1 and group chats
+- Personality resets to default when the conversation ends
+- No `@chatbot` prefix needed for `@personality` — the bot always detects it
 
 ---
 
@@ -725,8 +742,8 @@ User 1: 🔥👍
 ## Version Info
 
 **Project:** ICDS Final Project - Chat System
-**Version:** 1.0
-**Last Updated:** 2026-05-06
+**Version:** 1.1
+**Last Updated:** 2026-05-10
 **Python:** 3.6+
 **Status:** Complete & Functional
 

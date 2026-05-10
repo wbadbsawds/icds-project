@@ -75,13 +75,14 @@ Handles all server-side operations and client management.
 
 **Data Structures:**
 ```python
-self.new_clients        # List of unregistered sockets
-self.logged_name2sock   # {username: socket} mapping
-self.logged_sock2name   # {socket: username} mapping
-self.all_sockets        # All active sockets
-self.group              # Group management object
-self.indices            # {username: Index} for chat history
-self.sonnet             # PIndex for poem retrieval
+self.new_clients          # List of unregistered sockets
+self.logged_name2sock     # {username: socket} mapping
+self.logged_sock2name     # {socket: username} mapping
+self.all_sockets          # All active sockets
+self.group                # Group management object
+self.indices              # {username: Index} for chat history
+self.sonnet               # PIndex for poem retrieval
+self._bot_reply_targets   # {bot_name: [group_members]} for @chatbot group routing
 ```
 
 ---
@@ -151,12 +152,13 @@ Implements client state machine with event handling.
 | `@keywords` | Extract keywords from chat |
 | `@summary` | Summarize chat history |
 | `@emotion <text>` | Detect emotion in text |
+| `@personality <desc>` | Set chatbot personality |
 
 **Commands in S_CHATTING state:**
 - `c <name>` - Add user to group chat
 - Regular text - Send message to group
 - `bye` - Leave chat
-- Special commands: `@picture`, `@keywords`, `@summary`, `@emotion`
+- Special commands: `@picture`, `@keywords`, `@summary`, `@emotion`, `@personality`
 
 **NLP Features:**
 - **Emotion Detection** (`@emotion`): Uses Ollama with phi3:mini model
@@ -375,8 +377,10 @@ SIZE_SPEC = 5  # 5-digit message size header
 ### 1. Chatbot Integration (3po)
 - Launched automatically by server
 - Responds to `@chatbot` mentions
-- Routes messages when not in same group
-- Separate message handling in `handle_msg()`
+- Routes messages when not in same group via `_bot_reply_targets` on the server
+- Maintains full conversation context (message history sent on every call)
+- Personality can be changed mid-conversation with `@personality <description>`
+- Personality resets to default on disconnect
 
 ### 2. NLP Features
 Requires: `pip install yake sumy nltk`
@@ -651,4 +655,4 @@ For issues or questions, refer to the NYU-SH Chat System Spec (included in proje
 
 ---
 
-**Documentation Last Updated**: 2026-05-06
+**Documentation Last Updated**: 2026-05-10

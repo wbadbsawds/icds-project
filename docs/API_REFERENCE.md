@@ -300,6 +300,36 @@ Main event processor. Handle user input and peer messages.
 | `@keywords` | Share keyword analysis |
 | `@summary` | Share summary |
 | `@emotion <text>` | Detect and share emotion |
+| `@personality <desc>` | Update bot's system prompt (active session only) |
+
+---
+
+## Bot Runner API (bot_runner.py)
+
+### Function: `_set_personality(user_msg, bot, name, s)`
+
+Detect and apply a `@personality` command from a chat message.
+
+**Parameters**:
+- `user_msg` (str): Raw message received
+- `bot` (_DirectBot): Bot instance whose system prompt will be updated
+- `name` (str): Bot's username
+- `s` (socket): Bot's server socket
+
+**Returns**: bool (True if `@personality` was found and applied, False otherwise)
+
+**Behavior**:
+- Searches `user_msg` for `@personality <description>` (case-insensitive)
+- Replaces `bot.messages[0]` (the system message) with the new personality
+- Sends a confirmation exchange message back to the chat
+- Personality resets to `system_snapshot` on disconnect
+
+**Example**:
+```
+@personality you are a sarcastic chef
+→ Bot replies: "Personality updated: you are a sarcastic chef"
+→ All subsequent responses use the new system prompt
+```
 
 ---
 
@@ -994,4 +1024,4 @@ s.close()
 
 ---
 
-**Last Updated**: 2026-05-06
+**Last Updated**: 2026-05-10

@@ -42,6 +42,26 @@ class _DirectBot:
         return reply
 
 
+def _set_personality(user_msg, bot, name, s):
+    match = re.search(r"@personality\s+(.+)", user_msg, re.IGNORECASE)
+    if not match:
+        return False
+    new_personality = match.group(1).strip()
+    bot.messages[0] = {
+        "role": "system",
+        "content": (
+            f"You are {name}, a chatbot in a chat system. "
+            f"{new_personality} Keep your responses concise."
+        ),
+    }
+    mysend(s, json.dumps({
+        "action": "exchange",
+        "from": f"[{name}]",
+        "message": f"Personality updated: {new_personality}",
+    }))
+    return True
+
+
 def run_bot(name=BOT_NAME):
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.connect(SERVER)
@@ -85,6 +105,8 @@ def run_bot(name=BOT_NAME):
             elif action == "exchange":
                 # Server forwarded an @chatbot mention from a group we're not in
                 user_msg = msg["message"]
+                if _set_personality(user_msg, bot, name, s):
+                    continue
                 clean_msg = re.sub(r"@chatbot", "", user_msg, flags=re.IGNORECASE).strip()
                 mysend(s, json.dumps({"action": "exchange", "from": f"[{name}]", "message": "thinking..."}))
                 try:
@@ -106,6 +128,9 @@ def run_bot(name=BOT_NAME):
                         state = S_LOGGEDIN
                         peer_count = 0
                         bot.messages = list(system_snapshot)
+                    continue
+
+                if _set_personality(user_msg, bot, name, s):
                     continue
 
                 in_group = peer_count > 1
